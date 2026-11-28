@@ -1,4 +1,8 @@
-const socket = io();
+const connectScreen = document.getElementById('connectScreen');
+const serverUrlInput = document.getElementById('serverUrlInput');
+const connectBtn = document.getElementById('connectBtn');
+const connectError = document.getElementById('connectError');
+const changeServerLink = document.getElementById('changeServerLink');
 
 const lobby = document.getElementById('lobby');
 const waitBox = document.getElementById('waitBox');
@@ -24,6 +28,81 @@ let latestState = null;
 let inGame = false;
 let sizedForMap = null;
 let availableMaps = [];
+let socket = null;
+
+const isEmbeddedApp = location.protocol === 'file:' || typeof Neutralino !== 'undefined';
+
+function safeGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+function safeSet(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
+function safeRemove(key) { try { localStorage.removeItem(key); } catch (e) {} }
+
+function bindSocketEvents() {
+  socket.on('joinError', (msg) => { errorBox.textContent = msg; });
+
+  socket.on('joined', ({ roomId, selfId: id, maps }) => {
+    selfId = id;
+    availableMaps = maps;
+    shownRoom.textContent = roomId;
+    roomCodeEl.textContent = roomId;
+    waitBox.style.display = 'block';
+    mapPicker.innerHTML = '';
+    for (const m of maps) {
+      const btn = document.createElement('button');
+      btn.textContent = m.name;
+      btn.dataset.mapId = m.id;
+      btn.className = 'mapBtn';
+      btn.onclick = () => socket.emit('selectMap', m.id);
+      mapPicker.appendChild(btn);
+    }
+  });
+
+  socket.on('state', onState);
+}
+
+function connect(url) {
+  if (socket) socket.disconnect();
+  socket = url ? io(url, { transports: ['websocket', 'polling'] }) : io();
+  bindSocketEvents();
+  connectScreen.style.display = 'none';
+  lobby.style.display = 'flex';
+  changeServerLink.style.display = isEmbeddedApp ? 'block' : 'none';
+}
+
+connectBtn.onclick = () => {
+  const url = serverUrlInput.value.trim().replace(/\/+$/, '');
+  if (!url) { connectError.textContent = 'Nhập địa chỉ server.'; return; }
+  connectError.textContent = 'Đang kết nối...';
+  const testSocket = io(url, { transports: ['websocket', 'polling'], reconnection: false, timeout: 6000 });
+  testSocket.on('connect', () => {
+    safeSet('serverUrl', url);
+    testSocket.disconnect();
+    connect(url);
+  });
+  testSocket.on('connect_error', (err) => {
+    connectError.textContent = 'Không kết nối được: ' + (err && err.message ? err.message : 'kiểm tra lại địa chỉ');
+    testSocket.disconnect();
+  });
+};
+
+changeServerLink.onclick = () => {
+  safeRemove('serverUrl');
+  if (socket) { socket.disconnect(); socket = null; }
+  lobby.style.display = 'none';
+  gameWrap.style.display = 'none';
+  connectScreen.style.display = 'flex';
+  connectError.textContent = '';
+  serverUrlInput.value = '';
+};
+
+(function init() {
+  if (isEmbeddedApp) {
+    const saved = safeGet('serverUrl');
+    if (saved) connect(saved);
+    else connectScreen.style.display = 'flex';
+  } else {
+    connect('');
+  }
+})();
 
 joinBtn.onclick = () => {
   const name = document.getElementById('nameInput').value.trim() || 'Player';
@@ -34,26 +113,7 @@ joinBtn.onclick = () => {
 
 startBtn.onclick = () => socket.emit('startGame');
 
-socket.on('joinError', (msg) => { errorBox.textContent = msg; });
-
-socket.on('joined', ({ roomId, selfId: id, maps }) => {
-  selfId = id;
-  availableMaps = maps;
-  shownRoom.textContent = roomId;
-  roomCodeEl.textContent = roomId;
-  waitBox.style.display = 'block';
-  mapPicker.innerHTML = '';
-  for (const m of maps) {
-    const btn = document.createElement('button');
-    btn.textContent = m.name;
-    btn.dataset.mapId = m.id;
-    btn.className = 'mapBtn';
-    btn.onclick = () => socket.emit('selectMap', m.id);
-    mapPicker.appendChild(btn);
-  }
-});
-
-socket.on('state', (state) => {
+function onState(state) {
   latestState = state;
   const isHost = state.hostId === selfId;
 
@@ -101,7 +161,7 @@ socket.on('state', (state) => {
       statusEl.textContent = 'Hết giờ! Về sảnh sau 5s...';
     }
   }
-});
+}
 
 function ensureCanvasSize(mapId) {
   if (sizedForMap === mapId) return;
@@ -186,7 +246,7 @@ function roundRect(x, y, w, h, r) {
 draw();
 
 const keys = { left: false, right: false, jump: false };
-function sendInput() { socket.emit('input', keys); }
+function sendInput() { if (socket) socket.emit('input', keys); }
 window.addEventListener('keydown', (e) => {
   if (!inGame) return;
   if (['ArrowLeft', 'a', 'A'].includes(e.key)) keys.left = true;

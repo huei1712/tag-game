@@ -1,10 +1,12 @@
 {
   "name": "tag-game",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Tag game multiplayer platformer",
+  "main": "main.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "server": "node server.js",
+    "start": "electron .",
+    "dist": "electron-builder --win portable"
   },
   "keywords": [],
   "author": "",
@@ -12,5 +14,28 @@
   "dependencies": {
     "express": "^5.3.0",
     "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "@neutralinojs/neu": "^11.8.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "socket.io-client": "^4.8.4"
+  },
+  "build": {
+    "appId": "com.taggame.app",
+    "productName": "Tag Game",
+    "files": [
+      "main.js",
+      "public/**/*",
+      "!public/vendor/.gitkeep"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ]
+    },
+    "directories": {
+      "output": "release"
+    }
   }
 }

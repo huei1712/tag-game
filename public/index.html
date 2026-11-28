@@ -35,9 +35,21 @@
     position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
     background: rgba(0,0,0,.55); font-size: 40px; font-weight: 700;
   }
+  #connectScreen { width: 320px; display: none; flex-direction: column; gap: 10px; }
+  #connectScreen h1 { margin: 0 0 4px; font-size: 22px; }
+  #connectScreen small { color: #999; line-height: 1.4; }
+  #changeServerLink { font-size: 12px; color: #4fc3f7; cursor: pointer; text-decoration: underline; background: none; padding: 0; width: fit-content; }
 </style>
 </head>
 <body>
+
+<div id="connectScreen">
+  <h1>🏃 Tag Game</h1>
+  <small>Nhập địa chỉ server để vào game (chỉ cần nhập 1 lần, app sẽ nhớ cho lần sau).</small>
+  <input id="serverUrlInput" placeholder="vd: https://tag-game-xxxx.onrender.com" />
+  <button id="connectBtn">Kết nối</button>
+  <div id="connectError" style="color:#ff6b6b;min-height:18px;font-size:13px"></div>
+</div>
 
 <div id="lobby">
   <h1>🏃 Tag Game</h1>
@@ -45,6 +57,7 @@
   <input id="roomInput" placeholder="Mã phòng (để trống để tạo mới)" maxlength="4" style="text-transform:uppercase" />
   <button id="joinBtn">Tham gia / Tạo phòng</button>
   <div id="error"></div>
+  <button id="changeServerLink" style="display:none">Đổi địa chỉ server</button>
   <div id="waitBox" style="display:none">
     <p>Mã phòng: <b id="shownRoom"></b> — chia sẻ cho bạn bè (2-6 người)</p>
     <div id="players"></div>
@@ -67,7 +80,7 @@
 
 <div id="overlay"></div>
 
-<script src="/socket.io/socket.io.js"></script>
+<script src="vendor/socket.io.min.js"></script>
 <script src="maps.js"></script>
 <script src="client.js"></script>
 </body>

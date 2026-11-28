@@ -31,6 +31,7 @@ let availableMaps = [];
 let socket = null;
 
 const isEmbeddedApp = location.protocol === 'file:' || typeof Neutralino !== 'undefined';
+const DEFAULT_SERVER_URL = 'https://tag-game-a1iv.onrender.com';
 
 function safeGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 function safeSet(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
@@ -96,9 +97,7 @@ changeServerLink.onclick = () => {
 
 (function init() {
   if (isEmbeddedApp) {
-    const saved = safeGet('serverUrl');
-    if (saved) connect(saved);
-    else connectScreen.style.display = 'flex';
+    connect(safeGet('serverUrl') || DEFAULT_SERVER_URL);
   } else {
     connect('');
   }

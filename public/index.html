@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tag Game</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: #14161b; color: #eee; font-family: system-ui, sans-serif;
+  }
+  #lobby { width: 320px; display: flex; flex-direction: column; gap: 10px; }
+  #lobby h1 { margin: 0 0 4px; font-size: 22px; }
+  input {
+    padding: 10px; border-radius: 8px; border: 1px solid #3a3d44; background: #1e2127; color: #eee; font-size: 15px;
+  }
+  button {
+    padding: 10px; border-radius: 8px; border: none; background: #4fc3f7; color: #06202b; font-weight: 600; cursor: pointer; font-size: 15px;
+  }
+  button:disabled { background: #3a3d44; color: #888; cursor: not-allowed; }
+  #error { color: #ff6b6b; min-height: 18px; font-size: 13px; }
+  #gameWrap { display: none; flex-direction: column; align-items: center; gap: 8px; }
+  #hud { display: flex; justify-content: space-between; width: 800px; font-size: 14px; }
+  #roomCode { letter-spacing: 2px; font-weight: 700; color: #ffd740; }
+  canvas { background: #1b1e24; border-radius: 10px; border: 2px solid #2b2f37; }
+  #players { width: 800px; display: flex; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+  .tag { padding: 3px 8px; border-radius: 20px; background: #262a31; }
+  #mapPicker { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mapBtn { background: #262a31; color: #ddd; font-weight: 500; }
+  .mapBtn.active { background: #4fc3f7; color: #06202b; }
+  #mapReadonly, #nonHostInfo { font-size: 13px; color: #aaa; }
+  #overlay {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.55); font-size: 40px; font-weight: 700;
+  }
+</style>
+</head>
+<body>
+
+<div id="lobby">
+  <h1>🏃 Tag Game</h1>
+  <input id="nameInput" placeholder="Tên của bạn" maxlength="16" />
+  <input id="roomInput" placeholder="Mã phòng (để trống để tạo mới)" maxlength="4" style="text-transform:uppercase" />
+  <button id="joinBtn">Tham gia / Tạo phòng</button>
+  <div id="error"></div>
+  <div id="waitBox" style="display:none">
+    <p>Mã phòng: <b id="shownRoom"></b> — chia sẻ cho bạn bè (2-6 người)</p>
+    <div id="players"></div>
+    <div id="mapPicker"></div>
+    <div id="mapReadonly" style="display:none"></div>
+    <div id="nonHostInfo" style="display:none"></div>
+    <button id="startBtn" disabled>Bắt đầu</button>
+  </div>
+</div>
+
+<div id="gameWrap">
+  <div id="hud">
+    <span>Phòng: <span id="roomCode"></span></span>
+    <span id="status"></span>
+    <span id="timer"></span>
+  </div>
+  <canvas id="canvas" width="800" height="600"></canvas>
+  <div id="players2"></div>
+</div>
+
+<div id="overlay"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="maps.js"></script>
+<script src="client.js"></script>
+</body>
+</html>

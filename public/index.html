@@ -21,10 +21,14 @@
   }
   button:disabled { background: #3a3d44; color: #888; cursor: not-allowed; }
   #error { color: #ff6b6b; min-height: 18px; font-size: 13px; }
-  #gameWrap { display: none; flex-direction: column; align-items: center; gap: 8px; }
-  #hud { display: flex; justify-content: space-between; width: 800px; font-size: 14px; }
+  #gameWrap { display: none; flex-direction: column; align-items: center; gap: 8px; width: min(1500px, calc(100vw - 32px)); }
+  #hud { display: flex; justify-content: space-between; width: 100%; font-size: 14px; }
   #roomCode { letter-spacing: 2px; font-weight: 700; color: #ffd740; }
-  canvas { background: #1b1e24; border-radius: 10px; border: 2px solid #2b2f37; }
+  canvas {
+    background: #1b1e24; border-radius: 10px; border: 2px solid #2b2f37;
+    max-width: 100%; max-height: calc(100vh - 110px); width: auto; height: auto;
+  }
+  #players2 { width: 100%; display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
   #players { width: 800px; display: flex; gap: 6px; flex-wrap: wrap; font-size: 13px; }
   .tag { padding: 3px 8px; border-radius: 20px; background: #262a31; }
   #mapPicker { display: flex; gap: 8px; flex-wrap: wrap; }

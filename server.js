@@ -16,7 +16,9 @@ const GRAVITY = 2000;
 const JUMP_V = -700;
 const MAX_FALL = 900;
 const MAX_PLAYERS = 6;
-const TAG_IMMUNITY_MS = 1200;
+const TAG_IMMUNITY_MS = 2000;
+const FREEZE_MS = 1000;
+const START_FREEZE_MS = 2000;
 const ROUND_MS = 75000;
 const COUNTDOWN_MS = 3000;
 const FALL_RESPAWN_Y_MARGIN = 150;
@@ -69,7 +71,7 @@ function publicState(room) {
     players: [...room.players.values()].map(p => ({
       id: p.id, name: p.name, color: p.color,
       x: p.x, y: p.y, isIt: p.id === room.itId,
-      survivalMs: p.survivalMs,
+      frozen: Date.now() < p.frozenUntil,
     })),
   };
 }
@@ -105,9 +107,8 @@ function beginRound(room) {
     p.x = spawn.x; p.y = spawn.y;
     p.vx = 0; p.vy = 0; p.onGround = false;
     p.input = { left: false, right: false, jump: false };
-    p.survivalMs = 0;
-    p.immuneUntil = Date.now() + TAG_IMMUNITY_MS;
-    p.lastTick = Date.now();
+    p.immuneUntil = 0;
+    p.frozenUntil = p.id === room.itId ? Date.now() + START_FREEZE_MS : 0;
   }
 
   let last = Date.now();
@@ -118,7 +119,8 @@ function beginRound(room) {
     const platforms = map.platforms;
 
     for (const p of room.players.values()) {
-      p.vx = ((p.input.right ? 1 : 0) - (p.input.left ? 1 : 0)) * MOVE_SPEED;
+      const frozen = now < p.frozenUntil;
+      p.vx = frozen ? 0 : ((p.input.right ? 1 : 0) - (p.input.left ? 1 : 0)) * MOVE_SPEED;
 
       p.x += p.vx * dt;
       for (const pl of platforms) {
@@ -131,7 +133,7 @@ function beginRound(room) {
       p.x = Math.max(0, Math.min(map.w - PLAYER_W, p.x));
 
       p.vy = Math.min(MAX_FALL, p.vy + GRAVITY * dt);
-      if (p.input.jump && p.onGround) { p.vy = JUMP_V; p.onGround = false; }
+      if (!frozen && p.input.jump && p.onGround) { p.vy = JUMP_V; p.onGround = false; }
 
       p.y += p.vy * dt;
       p.onGround = false;
@@ -148,13 +150,10 @@ function beginRound(room) {
         p.x = spawn.x; p.y = spawn.y; p.vx = 0; p.vy = 0;
         p.immuneUntil = now + TAG_IMMUNITY_MS;
       }
-
-      if (p.id !== room.itId) p.survivalMs += (now - (p.lastTick || now));
-      p.lastTick = now;
     }
 
     const itP = room.players.get(room.itId);
-    if (itP) {
+    if (itP && now >= itP.frozenUntil) {
       const itBox = { x: itP.x, y: itP.y, w: PLAYER_W, h: PLAYER_H };
       for (const p of room.players.values()) {
         if (p.id === room.itId) continue;
@@ -162,7 +161,7 @@ function beginRound(room) {
         const pBox = { x: p.x, y: p.y, w: PLAYER_W, h: PLAYER_H };
         if (aabbOverlap(itBox, pBox)) {
           itP.immuneUntil = now + TAG_IMMUNITY_MS;
-          p.immuneUntil = now + TAG_IMMUNITY_MS;
+          p.frozenUntil = now + FREEZE_MS;
           room.itId = p.id;
           break;
         }
@@ -208,7 +207,7 @@ io.on('connection', (socket) => {
       id: socket.id, name: (name || 'Player').slice(0, 16), color,
       x: spawn.x, y: spawn.y, vx: 0, vy: 0, onGround: false,
       input: { left: false, right: false, jump: false },
-      survivalMs: 0, immuneUntil: 0, lastTick: Date.now(),
+      immuneUntil: 0, frozenUntil: 0,
     };
     room.players.set(socket.id, player);
     if (!room.hostId) room.hostId = socket.id;
@@ -259,6 +258,7 @@ io.on('connection', (socket) => {
     if (room.itId === socket.id) {
       const ids = [...room.players.keys()];
       room.itId = ids[Math.floor(Math.random() * ids.length)];
+      room.players.get(room.itId).frozenUntil = Date.now() + FREEZE_MS;
     }
     broadcast(room);
   });

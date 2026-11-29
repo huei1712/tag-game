@@ -151,13 +151,22 @@ function onState(state) {
       statusEl.textContent = 'Sắp bắt đầu...';
     } else if (state.status === 'playing') {
       overlay.style.display = 'none';
-      statusEl.textContent = 'Đang chơi — tránh người màu đỏ!';
+      const me = state.players.find(p => p.id === selfId);
+      if (me && me.isIt) {
+        statusEl.textContent = me.frozen ? 'Bạn bị DÍNH! Chờ chút rồi đuổi...' : 'Bạn đang bị DÍNH — chạm người khác để thoát!';
+      } else {
+        statusEl.textContent = 'Chạy đi! Đừng để người màu đỏ chạm vào';
+      }
     } else if (state.status === 'ended') {
       overlay.style.display = 'flex';
-      const ranked = [...state.players].sort((a, b) => b.survivalMs - a.survivalMs);
-      overlay.innerHTML = '<div style="text-align:center;font-size:20px">Kết thúc!<br>🏆 ' +
-        (ranked[0] ? ranked[0].name : '') + '</div>';
-      statusEl.textContent = 'Hết giờ! Về sảnh sau 5s...';
+      const loser = state.players.find(p => p.isIt);
+      const box = document.createElement('div');
+      box.style.cssText = 'text-align:center;font-size:24px;white-space:pre-line';
+      if (!loser) box.textContent = 'Kết thúc!';
+      else if (loser.id === selfId) box.textContent = 'Hết giờ!\n💀 Bạn đang bị dính — THUA!';
+      else box.textContent = `Hết giờ!\n💀 ${loser.name} thua\n🏆 Bạn thắng!`;
+      overlay.replaceChildren(box);
+      statusEl.textContent = 'Về sảnh sau 5s...';
     }
   }
 }
@@ -184,12 +193,11 @@ function renderLobbyPlayers(state) {
 
 function renderGamePlayers(state) {
   players2.innerHTML = '';
-  const ranked = [...state.players].sort((a, b) => b.survivalMs - a.survivalMs);
-  for (const p of ranked) {
+  for (const p of state.players) {
     const el = document.createElement('span');
     el.className = 'tag';
     el.style.borderLeft = `4px solid ${p.color}`;
-    el.textContent = `${p.name}${p.isIt ? ' 🔥' : ''} — ${(p.survivalMs / 1000).toFixed(1)}s`;
+    el.textContent = p.name + (p.id === selfId ? ' (bạn)' : '') + (p.isIt ? ' 🔥 đang bị dính' : '');
     players2.appendChild(el);
   }
 }
@@ -218,6 +226,7 @@ function draw() {
 
   const PW = 30, PH = 42;
   for (const p of latestState.players) {
+    ctx.globalAlpha = p.frozen ? 0.45 : 1;
     ctx.fillStyle = p.isIt ? '#ff1744' : p.color;
     roundRect(p.x, p.y, PW, PH, 8);
     ctx.fill();
@@ -232,6 +241,7 @@ function draw() {
     ctx.textAlign = 'center';
     ctx.fillText(p.name, p.x + PW / 2, p.y - 8);
   }
+  ctx.globalAlpha = 1;
 }
 function roundRect(x, y, w, h, r) {
   ctx.beginPath();
